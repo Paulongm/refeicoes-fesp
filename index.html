@@ -38,6 +38,8 @@
   .hint { margin-top: 14px; font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: var(--track); }
   .hint.warn { color: var(--warn); }
   .hint.danger { color: var(--danger); }
+  .hint.extra { color: var(--fill); border: 1px solid var(--fill); background: transparent; }
+  .hint.extra strong { font-size: 22px; display: block; margin-bottom: 2px; }
   label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 8px; }
   textarea, input {
     width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--bg);
@@ -149,10 +151,21 @@ function render() {
     dica.textContent = "Você já usou todas as refeições deste mês.";
     dica.classList.add("danger");
   } else if (restam < du) {
-    dica.textContent = `Faltam ${du} dias úteis no mês e você tem ${restam} refeições. Dá ${(restam / du).toFixed(1).replace(".", ",")} por dia útil, então vale escolher em quais dias usar.`;
+    dica.textContent = `Faltam ${du} dias úteis no mês e você tem ${restam} refeições. Não dá pra usar uma por dia, então vale escolher em quais dias usar.`;
     dica.classList.add("warn");
+  } else if (restam === du) {
+    dica.textContent = `Faltam ${du} dias úteis no mês. Você tem exatamente uma refeição por dia útil até o fim do mês.`;
   } else {
-    dica.textContent = `Faltam ${du} dias úteis no mês. Com ${restam} refeições, dá pra usar uma por dia útil até o fim do mês.`;
+    // Refeições não acumulam: o que passar de uma por dia útil se perde no fim do mês.
+    const extra = restam - du;
+    const fim = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    const ate = String(fim.getDate()).padStart(2, "0") + "/" + String(fim.getMonth() + 1).padStart(2, "0");
+    const nome = extra === 1 ? "refeição extra" : "refeições extras";
+    dica.className = "hint extra";
+    dica.innerHTML = `<strong>+${extra} ${nome}</strong>` +
+      (du > 0
+        ? `Mesmo usando uma por dia útil, ${extra === 1 ? "vai" : "vão"} sobrar ${extra}. Use num jantar ou lanche a mais até ${ate}, porque elas não passam pro mês seguinte.`
+        : `Não há mais dias úteis no mês. Use até ${ate} ou elas se perdem, porque não passam pro mês seguinte.`);
   }
 }
 
