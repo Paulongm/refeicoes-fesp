@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bandejão">
+<meta name="theme-color" content="#0f3d2e">
+<title>Minhas refeições</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --ink: #18211d; --muted: #5d6a63;
+    --track: #e3e8e4; --fill: #1f7a55; --warn: #c27a12; --danger: #b3372f;
+    --line: #dde3df;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101513; --card: #1a211e; --ink: #eef3f0; --muted: #9aa8a0;
+      --track: #2a3430; --fill: #3fb883; --warn: #e0a347; --danger: #e46a60;
+      --line: #2a3430;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink);
+    padding: max(20px, env(safe-area-inset-top)) 16px 32px;
+  }
+  main { max-width: 420px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 15px; font-weight: 600; color: var(--muted); margin: 4px 2px 0; letter-spacing: .02em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .big { display: flex; align-items: baseline; gap: 8px; }
+  .big .left { font-size: 56px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .big .label { font-size: 17px; color: var(--muted); }
+  .bar { height: 14px; background: var(--track); border-radius: 99px; overflow: hidden; margin: 16px 0 8px; }
+  .bar > div { height: 100%; width: 0; background: var(--fill); border-radius: 99px; transition: width .4s ease; }
+  .row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hint { margin-top: 14px; font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: var(--track); }
+  .hint.warn { color: var(--warn); }
+  .hint.danger { color: var(--danger); }
+  label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 8px; }
+  textarea, input {
+    width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  button {
+    font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 12px;
+    padding: 12px 14px; cursor: pointer; background: var(--fill); color: #fff; width: 100%;
+  }
+  button.ghost { background: transparent; color: var(--fill); border: 1px solid var(--line); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .msg { font-size: 13px; margin-top: 8px; min-height: 18px; color: var(--muted); }
+  details summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  details p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="mes">Refeições do mês</h1>
+
+  <section class="card" aria-live="polite">
+    <div class="big"><span class="left" id="restam">–</span><span class="label">refeições restantes</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" id="barra"><div id="fill"></div></div>
+    <div class="row"><span id="usadas">Usadas: –</span><span id="total">Total: –</span></div>
+    <div class="small" id="ultimo"></div>
+    <div class="hint" id="dica">Cole o último e-mail da FESP abaixo para começar.</div>
+  </section>
+
+  <section class="card">
+    <label for="email">Atualizar pelo e-mail da FESP</label>
+    <textarea id="email" placeholder="Cole aqui o último e-mail da FESP (o que diz &quot;foi contabilizada uma refeição...&quot;)"></textarea>
+    <button id="ler" style="margin-top:10px">Ler e-mail</button>
+    <div class="msg" id="msg"></div>
+    <div class="actions">
+      <button class="ghost" id="usei">Usei mais uma</button>
+      <button class="ghost" id="desfazer">Desfazer</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <label>Ajustar na mão</label>
+    <div class="grid2">
+      <input id="inTotal" type="number" min="0" inputmode="numeric" placeholder="Total do mês">
+      <input id="inUsadas" type="number" min="0" inputmode="numeric" placeholder="Já usadas">
+    </div>
+    <button class="ghost" id="salvar" style="margin-top:10px">Salvar</button>
+    <p class="small">Os dados ficam só neste celular. Para ter o painel na tela inicial, abra no navegador e use "Adicionar à Tela de Início".</p>
+  </section>
+
+  <details class="card">
+    <summary>Como isso funcionaria de verdade</summary>
+    <p>Neste protótipo você cola o e-mail. Na versão completa, um agente leria automaticamente o e-mail que a FESP manda a cada uso do auxílio e atualizaria este painel e um widget na tela inicial, sem você precisar fazer nada.</p>
+  </details>
+</main>
+
+<script>
+const KEY = "fesp-refeicoes-v1";
+const $ = id => document.getElementById(id);
+const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+function mesAtual() { const d = new Date(); return d.getFullYear() + "-" + d.getMonth(); }
+
+function carregar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.mes === mesAtual()) return s;
+  } catch (e) {}
+  return { mes: mesAtual(), total: null, usadas: null, hist: [] };
+}
+let estado = carregar();
+function salvar() {
+  try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {}
+  render();
+}
+
+function diasUteisRestantes() {
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+  let n = 0;
+  for (let d = new Date(hoje); d <= fim; d.setDate(d.getDate() + 1)) {
+    const w = d.getDay(); if (w !== 0 && w !== 6) n++;
+  }
+  return n;
+}
+
+function render() {
+  const d = new Date();
+  $("mes").textContent = "Refeições de " + meses[d.getMonth()];
+  const { total, usadas } = estado;
+  if (total == null || usadas == null) return;
+  const restam = Math.max(total - usadas, 0);
+  const pct = total > 0 ? Math.min(usadas / total, 1) * 100 : 0;
+  $("restam").textContent = restam;
+  $("usadas").textContent = "Usadas: " + usadas;
+  $("total").textContent = "Total: " + total;
+  $("ultimo").textContent = estado.ultimo ? "Última registrada: " + estado.ultimo : "";
+  $("fill").style.width = pct + "%";
+  $("barra").setAttribute("aria-valuemax", total);
+  $("barra").setAttribute("aria-valuenow", usadas);
+  $("inTotal").value = total; $("inUsadas").value = usadas;
+
+  const du = diasUteisRestantes();
+  const dica = $("dica");
+  dica.className = "hint";
+  if (restam === 0) {
+    dica.textContent = "Você já usou todas as refeições deste mês.";
+    dica.classList.add("danger");
+  } else if (restam < du) {
+    dica.textContent = `Faltam ${du} dias úteis no mês e você tem ${restam} refeições. Dá ${(restam / du).toFixed(1).replace(".", ",")} por dia útil, então vale escolher em quais dias usar.`;
+    dica.classList.add("warn");
+  } else {
+    dica.textContent = `Faltam ${du} dias úteis no mês. Com ${restam} refeições, dá pra usar uma por dia útil até o fim do mês.`;
+  }
+}
+
+function lerEmail(txt) {
+  const t = txt.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // Formato oficial: "Em 04/12/2026 12:43:20, foi contabilizada uma refeição do tipo Almoço ...
+  // limite total de refeições no mês igual a 9, e já consumiu 1 deste total."
+  const re = /em (\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}:\d{2})?[\s\S]*?tipo (\w+)[\s\S]*?igual a (\d+)[\s\S]*?consumiu (\d+)/g;
+  let m, melhor = null;
+  while ((m = re.exec(t))) {
+    const data = new Date(+m[3], +m[2] - 1, +m[1]);
+    if (!melhor || data >= melhor.data) {
+      const nomes = { almoco: "Almoço", cafe: "Café da manhã", lanche: "Lanche", jantar: "Jantar" };
+      const tipo = nomes[m[5]] || m[5].charAt(0).toUpperCase() + m[5].slice(1);
+      melhor = { data, total: +m[6], usadas: +m[7], ultimo: `${tipo} em ${m[1]}/${m[2]}${m[4] ? " às " + m[4] : ""}`, mes: m[3] + "-" + (+m[2] - 1) };
+    }
+  }
+  if (melhor) return melhor;
+  const tot = t.match(/(receb\w*|concedid\w*|direito)\D{0,40}?(\d+)/);
+  const uso = t.match(/(utiliz\w*|usad\w*|consumid\w*)\D{0,40}?(\d+)/);
+  if (tot && uso) return { total: +tot[2], usadas: +uso[2] };
+  const nums = (t.match(/\d+/g) || []).map(Number);
+  if (nums.length >= 2) return { total: Math.max(nums[0], nums[1]), usadas: Math.min(nums[0], nums[1]) };
+  return null;
+}
+
+$("ler").onclick = () => {
+  const r = lerEmail($("email").value);
+  if (!r) { $("msg").textContent = "Não achei os números no texto. Tente ajustar na mão abaixo."; return; }
+  estado.hist.push({ total: estado.total, usadas: estado.usadas });
+  estado.total = r.total; estado.usadas = r.usadas;
+  estado.ultimo = r.ultimo || null;
+  let aviso = r.mes && r.mes !== mesAtual() ? " Atenção: esse e-mail é de outro mês." : "";
+  $("msg").textContent = `Li ${r.usadas} de ${r.total} refeições.` + aviso;
+  $("email").value = "";
+  salvar();
+};
+$("usei").onclick = () => {
+  if (estado.total == null) { $("msg").textContent = "Primeiro cole um e-mail ou ajuste na mão."; return; }
+  estado.hist.push({ total: estado.total, usadas: estado.usadas });
+  estado.usadas = Math.min(estado.usadas + 1, estado.total);
+  salvar();
+};
+$("desfazer").onclick = () => {
+  const p = estado.hist.pop(); if (!p) return;
+  estado.total = p.total; estado.usadas = p.usadas;
+  if (p.total == null) { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); return; }
+  salvar();
+};
+$("salvar").onclick = () => {
+  const t = parseInt($("inTotal").value, 10), u = parseInt($("inUsadas").value, 10);
+  if (isNaN(t) || isNaN(u)) { $("msg").textContent = "Preencha os dois números."; return; }
+  estado.hist.push({ total: estado.total, usadas: estado.usadas });
+  estado.total = t; estado.usadas = Math.min(u, t);
+  salvar();
+};
+render();
+</script>
+</body>
+</html>
